@@ -6,7 +6,6 @@ import com.em.mvi.contract.ItemsIntent
 import com.em.mvi.contract.UiState
 import com.em.mvi.repo.ItemsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -20,24 +19,10 @@ class ItemsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
     val uiState: StateFlow<UiState> = _uiState
 
-    private val intentState = MutableSharedFlow<ItemsIntent>()
-
-    init {
-        processIntents()
-    }
-
-    fun sendIntent(intent: ItemsIntent) {
+    fun processIntent(intent: ItemsIntent) {
         viewModelScope.launch {
-            intentState.emit(intent)
-        }
-    }
-
-    private fun processIntents() {
-        viewModelScope.launch {
-            intentState.collect { intent ->
-                when (intent) {
-                    ItemsIntent.Load, ItemsIntent.Refresh -> loadItems()
-                }
+            when (intent) {
+                ItemsIntent.Load, ItemsIntent.Refresh -> loadItems()
             }
         }
     }
@@ -51,5 +36,4 @@ class ItemsViewModel @Inject constructor(
             _uiState.emit(UiState.Error(t.message ?: "error"))
         }
     }
-
 }

@@ -36,13 +36,13 @@ fun ItemsScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(Unit) {
-        viewModel.sendIntent(ItemsIntent.Load)
+        viewModel.processIntent(ItemsIntent.Load)
     }
 
     Scaffold(
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { viewModel.sendIntent(ItemsIntent.Refresh) }
+                onClick = { viewModel.processIntent(ItemsIntent.Refresh) }
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = "Refresh")
             }
@@ -68,7 +68,7 @@ fun ItemsScreen(
                     ) {
                         Text(text = "Error: $message")
                         Spacer(Modifier.height(8.dp))
-                        Button(onClick = { viewModel.sendIntent(ItemsIntent.Load) }) {
+                        Button(onClick = { viewModel.processIntent(ItemsIntent.Load) }) {
                             Text("Retry")
                         }
                     }
