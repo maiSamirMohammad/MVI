@@ -1,5 +1,8 @@
 package com.em.mvi
 
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +18,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -27,22 +31,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.em.mvi.contract.ItemsIntent
+import com.em.mvi.contract.UiEvent
 
 @Composable
 fun ItemsScreen(
     viewModel: ItemsViewModel = hiltViewModel(),
+    context: Context
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(Unit) {
-        viewModel.processIntent(ItemsIntent.Load)
+        viewModel.event.collect { event ->
+            when (event) {
+                is UiEvent.ShowToast -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT)
+                        .show()
+                }
+            }
+        }
     }
 
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { viewModel.processIntent(ItemsIntent.Refresh) }
-            ) {
+            FloatingActionButton(onClick = { viewModel.sendIntent(ItemsIntent.Refresh) }) {
                 Icon(Icons.Default.Refresh, contentDescription = "Refresh")
             }
         }
@@ -53,43 +64,39 @@ fun ItemsScreen(
                 .padding(padding)
         ) {
             when {
-                uiState.isLoading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
-                    )
+                uiState.isLoading && uiState.items.isEmpty() -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
 
-                uiState.error != null -> {
-                    val message = uiState.error
+                uiState.error != null && uiState.items.isEmpty() -> {
                     Column(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(text = "Error: $message")
+                        Text("Error: ${uiState.error}")
                         Spacer(Modifier.height(8.dp))
-                        Button(onClick = { viewModel.processIntent(ItemsIntent.Load) }) {
-                            Text("Retry")
-                        }
+                        Button(onClick = { viewModel.sendIntent(ItemsIntent.Load) }) { Text("Retry") }
                     }
                 }
 
-                uiState.success != null -> {
-                    val items = uiState.success
-                    if (items.isNullOrEmpty()) {
-                        Box(
-                            modifier = Modifier.align(Alignment.Center)
-                        ) {
-                            Text("No items available")
+                else -> {
+                    LazyColumn {
+                        items(uiState.items) { item ->
+                            ListItem(
+                                modifier = Modifier.clickable {
+                                    viewModel.sendIntent(
+                                        ItemsIntent.ClickItem(
+                                            item.id
+                                        )
+                                    )
+                                },
+                                headlineContent = { Text(item.title) }
+                            )
+                            Divider()
                         }
-                    } else {
-                        LazyColumn {
-                            items(items) { item ->
-                                ListItem(
-                                    headlineContent = { Text(item.title) }
-                                )
-                                Divider()
-                            }
-                        }
+                    }
+                    if (uiState.isLoading) {
+                        LinearProgressIndicator(modifier = Modifier.align(Alignment.TopCenter))
                     }
                 }
             }

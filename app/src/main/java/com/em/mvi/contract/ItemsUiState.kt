@@ -2,8 +2,8 @@ package com.em.mvi.contract
 
 import com.em.mvi.model.Item
 
-data class UiState(
+data class ItemsUiState(
     val isLoading: Boolean = false,
-    val error: String? = null,
-    val success: List<Item>? = null
+    val items: List<Item> = emptyList(),
+    val error: String? = null
 )
