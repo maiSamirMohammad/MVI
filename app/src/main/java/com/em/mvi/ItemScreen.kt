@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.em.mvi.contract.ItemsIntent
-import com.em.mvi.contract.UiState
 
 @Composable
 fun ItemsScreen(
@@ -53,15 +52,15 @@ fun ItemsScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            when (uiState) {
-                is UiState.Loading -> {
+            when {
+                uiState.isLoading -> {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
 
-                is UiState.Error -> {
-                    val message = (uiState as UiState.Error).message
+                uiState.error != null -> {
+                    val message = uiState.error
                     Column(
                         modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -74,9 +73,9 @@ fun ItemsScreen(
                     }
                 }
 
-                is UiState.Success -> {
-                    val items = (uiState as UiState.Success).items
-                    if (items.isEmpty()) {
+                uiState.success != null -> {
+                    val items = uiState.success
+                    if (items.isNullOrEmpty()) {
                         Box(
                             modifier = Modifier.align(Alignment.Center)
                         ) {

@@ -8,6 +8,7 @@ import com.em.mvi.repo.ItemsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -16,7 +17,7 @@ class ItemsViewModel @Inject constructor(
     private val repo: ItemsRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
+    private val _uiState = MutableStateFlow(UiState(isLoading = true))
     val uiState: StateFlow<UiState> = _uiState
 
     fun processIntent(intent: ItemsIntent) {
@@ -28,12 +29,12 @@ class ItemsViewModel @Inject constructor(
     }
 
     private suspend fun loadItems() {
-        _uiState.emit(UiState.Loading)
+        _uiState.update { it.copy(isLoading = true) }
         try {
             val items = repo.fetchItems()
-            _uiState.emit(UiState.Success(items))
+            _uiState.update { it.copy(isLoading = false, success = items, error = null) }
         } catch (t: Throwable) {
-            _uiState.emit(UiState.Error(t.message ?: "error"))
+            _uiState.update { it.copy(error = t.message, isLoading = false, success = emptyList()) }
         }
     }
 }
